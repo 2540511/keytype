@@ -84,13 +84,16 @@ $usageText = @(
     '把要稍后输入的文本粘贴到“文字暂存区”的输入框，点击“存入暂存区”；',
     '需要时选中一条，点击“提取到键入区”，再去发送。',
     '',
-    '完整说明见仓库 README.md。'
+    '完整说明见仓库 README.md。',
+    '许可见 LICENSE.txt（MIT + NO CLAUDE License, MITNC-1.0）。'
 ) -join "`r`n"
 [System.IO.File]::WriteAllText(
     $usage,
     $usageText,
     (New-Object System.Text.UTF8Encoding($false))
 )
+
+Copy-Item (Join-Path $PSScriptRoot "LICENSE") (Join-Path $PSScriptRoot "dist\KeyType\LICENSE.txt") -Force
 
 $size = [math]::Round((Get-Item $exe).Length / 1MB, 1)
 $folderSize = [math]::Round(((Get-ChildItem (Split-Path $exe) -Recurse -File | Measure-Object Length -Sum).Sum) / 1MB, 1)

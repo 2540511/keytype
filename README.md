@@ -6,7 +6,7 @@
 ![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-0078D6?logo=windows&logoColor=white)
 ![Python](https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white)
 ![Version](https://img.shields.io/badge/version-2.0.0-orange)
-![License](https://img.shields.io/badge/license-MIT-2ea44f)
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](https://github.com/the-shop/mitnc/blob/main/LICENSE)
 
 KeyType 是一个 Windows 小工具：把文字放进窗口，点击「开始键入」，切到目标页面，它就会调用 Windows 的 `SendInput`，把内容以**真实键盘输入**逐字发送给当前获得焦点的输入框。
 
@@ -323,4 +323,8 @@ KeyType.exe --debug-log
 
 ## License
 
-[MIT](LICENSE)
+[MIT + NO CLAUDE License (MITNC-1.0)](LICENSE) · [许可证原文](https://github.com/the-shop/mitnc)
+
+`SPDX-License-Identifier: LicenseRef-MITNC-1.0`
+
+本项目的许可基于 MIT 条款，但排除了 Anthropic, PBC 及其关联方（定义见 [LICENSE](LICENSE)）。这是一份 source-available 许可，不属于 OSI 认可的开源许可。

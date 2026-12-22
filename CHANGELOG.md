@@ -2,6 +2,13 @@
 
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 的记录方式。
 
+## [Unreleased]
+
+### Changed
+
+- 项目许可证从 MIT 改为 MIT + NO CLAUDE License (MITNC-1.0)；限制对象与条款见 `LICENSE`
+- 发布包内附带 `LICENSE.txt`
+
 ## [2.0.0] - 2026-12-22
 
 ### Added

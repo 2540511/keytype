@@ -1241,6 +1241,16 @@ class KeyTypeApp:
             bd=0,
         )
         self.progress_count.pack(side="right")
+        self.license_link = LinkButton(
+            row,
+            "许可",
+            self._show_license,
+            bg=BG,
+            fg=DIM,
+            hover=ACCENT,
+            size=7,
+        )
+        self.license_link.pack(side="right", padx=(0, s(8)))
         self.progress = tk.Canvas(
             footer,
             height=s(4),
@@ -1474,6 +1484,139 @@ class KeyTypeApp:
         try:
             hwnd = winapi.top_level_hwnd(self.root)
             winapi.apply_dark_titlebar(hwnd)
+        except Exception:
+            pass
+
+    def _show_license(self):
+        win = getattr(self, "_license_window", None)
+        if win is not None:
+            try:
+                if win.winfo_exists():
+                    win.deiconify()
+                    win.lift()
+                    win.focus_force()
+                    return
+            except tk.TclError:
+                pass
+
+        try:
+            license_text = resource_path("LICENSE").read_text(encoding="utf-8")
+        except OSError:
+            license_text = (
+                "未能读取许可证文件 LICENSE。\n\n"
+                "请查看项目仓库中的 LICENSE 文件。"
+            )
+
+        win = tk.Toplevel(self.root)
+        self._license_window = win
+        win.title("KeyType · 许可证")
+        win.configure(bg=BG)
+        width, height = s(560), s(540)
+        x = self.root.winfo_rootx() + (self.root.winfo_width() - width) // 2
+        y = self.root.winfo_rooty() + (self.root.winfo_height() - height) // 2
+        x = max(0, min(x, self.root.winfo_screenwidth() - width))
+        y = max(0, min(y, self.root.winfo_screenheight() - height))
+        win.geometry(f"{width}x{height}+{x}+{y}")
+        win.transient(self.root)
+        if self.settings.get("topmost"):
+            win.attributes("-topmost", True)
+        win.columnconfigure(0, weight=1)
+        win.rowconfigure(1, weight=1)
+
+        header = tk.Frame(win, bg=BG)
+        header.grid(
+            row=0, column=0, sticky="ew", padx=s(18), pady=(s(14), s(8))
+        )
+        tk.Label(
+            header,
+            text="MIT + NO CLAUDE License (MITNC-1.0)",
+            bg=BG,
+            fg=TEXT,
+            font=(FAMILY, 13, "bold"),
+            bd=0,
+            anchor="w",
+        ).pack(anchor="w")
+        tk.Label(
+            header,
+            text="SPDX-License-Identifier: LicenseRef-MITNC-1.0",
+            bg=BG,
+            fg=DIM,
+            font=(FAMILY, 8),
+            bd=0,
+            anchor="w",
+        ).pack(anchor="w", pady=(s(2), 0))
+
+        text_wrap = tk.Frame(
+            win,
+            bg=CARD,
+            highlightbackground=BORDER,
+            highlightthickness=1,
+        )
+        text_wrap.grid(row=1, column=0, sticky="nsew", padx=s(18))
+        text_wrap.rowconfigure(0, weight=1)
+        text_wrap.columnconfigure(0, weight=1)
+        license_box = tk.Text(
+            text_wrap,
+            wrap="word",
+            bg=CARD,
+            fg=TEXT,
+            insertbackground=ACCENT,
+            font=(FAMILY, 8),
+            bd=0,
+            relief="flat",
+            highlightthickness=0,
+            padx=s(12),
+            pady=s(10),
+            selectbackground="#3A455A",
+            selectforeground=TEXT,
+        )
+        license_scroll = ttk.Scrollbar(
+            text_wrap,
+            orient="vertical",
+            command=license_box.yview,
+            style="KeyType.Vertical.TScrollbar",
+        )
+        license_box.configure(yscrollcommand=license_scroll.set)
+        license_box.grid(row=0, column=0, sticky="nsew")
+        license_scroll.grid(row=0, column=1, sticky="ns")
+        license_box.insert("1.0", license_text)
+        license_box.configure(state="disabled")
+
+        footer = tk.Frame(win, bg=BG)
+        footer.grid(
+            row=2, column=0, sticky="ew", padx=s(18), pady=(s(8), s(14))
+        )
+        tk.Label(
+            footer,
+            text="MIT 风格 source-available 许可，不是 OSI 开源许可。",
+            bg=BG,
+            fg=DIM,
+            font=(FAMILY, 7),
+            bd=0,
+            anchor="w",
+        ).pack(side="left")
+
+        def close_license():
+            self._license_window = None
+            try:
+                win.destroy()
+            except tk.TclError:
+                pass
+
+        LinkButton(
+            footer,
+            "关闭",
+            close_license,
+            bg=BG,
+            fg=MUTED,
+            hover=ACCENT,
+            size=8,
+        ).pack(side="right")
+        win.protocol("WM_DELETE_WINDOW", close_license)
+        win.bind("<Escape>", lambda _e: close_license())
+        win.update_idletasks()
+        try:
+            winapi.apply_dark_titlebar(winapi.top_level_hwnd(win))
         except Exception:
             pass
 

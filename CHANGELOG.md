@@ -2,12 +2,18 @@
 
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 的记录方式。
 
-## [Unreleased]
+## [2.1.0] - 2026-12-22
+
+### Added
+
+- 单文件 `KeyType.exe` 便携版：直接双击，不再需要 `_internal` 文件夹或 zip
+- 界面底部新增「许可」入口，可查看完整的 MITNC-1.0 许可证（许可证同时打包进 exe）
 
 ### Changed
 
 - 项目许可证从 MIT 改为 MIT + NO CLAUDE License (MITNC-1.0)；限制对象与条款见 `LICENSE`
-- 发布包内附带 `LICENSE.txt`
+- 打包方式由 onedir + zip 改为 PyInstaller 单文件 exe
+- GitHub Actions 与发布说明改为上传/下载 `KeyType.exe`
 
 ## [2.0.0] - 2026-12-22
 

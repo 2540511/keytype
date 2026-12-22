@@ -5,7 +5,7 @@
 
 ![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-0078D6?logo=windows&logoColor=white)
 ![Python](https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white)
-![Version](https://img.shields.io/badge/version-2.0.0-orange)
+![Version](https://img.shields.io/badge/version-2.1.0-orange)
 [![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](https://github.com/the-shop/mitnc/blob/main/LICENSE)
 
 KeyType 是一个 Windows 小工具：把文字放进窗口，点击「开始键入」，切到目标页面，它就会调用 Windows 的 `SendInput`，把内容以**真实键盘输入**逐字发送给当前获得焦点的输入框。
@@ -37,6 +37,7 @@ KeyType 是一个 Windows 小工具：把文字放进窗口，点击「开始键
 ## 特点
 
 - **文字暂存区（2.0 新增）**：先把多条文本存起来，需要时一键提取到键入区再发送
+- **单文件 exe（2.1 新增）**：一个 `KeyType.exe` 随用随点，无需解压或安装
 - 不修改剪贴板，不注入页面脚本，不依赖浏览器插件
 - 支持中文、English、数字、Emoji 和多行文本
 - 2 / 3 / 5 / 8 秒切换等待，慢 / 标准 / 快三档输入速度
@@ -49,21 +50,17 @@ KeyType 是一个 Windows 小工具：把文字放进窗口，点击「开始键
 
 ## 下载与运行
 
-### 方式一：使用发布包
+### 方式一：单文件 exe
 
-在仓库的 **Releases** 中下载 `KeyType-2.0.0-win64.zip`，解压后运行：
+在仓库的 **Releases** 中下载 `KeyType.exe`（约 13 MB），双击即可运行，无需安装或解压：
 
 ```text
 KeyType.exe
 ```
 
-如果目标浏览器/编辑器以管理员权限运行，请使用压缩包里的：
+如果目标浏览器/编辑器以管理员权限运行，请右键 `KeyType.exe` →「以管理员身份运行」。
 
-```text
-以管理员身份启动.cmd
-```
-
-> 不要把 `KeyType.exe` 单独复制出来，它依赖同目录下的 `_internal` 文件夹。
+> 单文件版本首次启动会把运行库释放到系统临时目录，这是 PyInstaller 的正常行为，运行库会在退出后自动清理。
 
 ### 方式二：源码运行
 
@@ -217,18 +214,16 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
 产物：
 
 ```text
-dist\KeyType\KeyType.exe
-dist\KeyType-2.0.0-win64.zip
+dist\KeyType.exe
 ```
 
 `build.ps1` 会：
 
 - 生成图标（如果 `assets/keytype.ico` 不存在）
-- 使用 onedir + windowed 模式打包，不弹控制台
-- 在发布目录中加入「以管理员身份启动.cmd」
-- 生成可直接分发的 zip
+- 使用 onefile + windowed 模式打包，不弹控制台
+- 把许可证一并打进 exe，程序底部「许可」可查看全文
 
-`dist/` 默认被 `.gitignore` 忽略，不要把二进制提交进仓库；请作为 GitHub Release 附件上传。维护者发布流程见 [docs/PUBLISHING.md](docs/PUBLISHING.md)。
+`dist/KeyType.exe` 就是最终的唯一文件。`dist/` 默认被 `.gitignore` 忽略，不要把二进制提交进仓库；请作为 GitHub Release 附件上传。维护者发布流程见 [docs/PUBLISHING.md](docs/PUBLISHING.md)。
 
 ### GitHub Actions
 
@@ -249,6 +244,7 @@ keytype/
 ├─ docs/
 │  ├─ screenshot.png
 │  ├─ stash.png
+│  ├─ license.png
 │  ├─ demo.png
 │  └─ PUBLISHING.md
 ├─ tools/
@@ -328,3 +324,7 @@ KeyType.exe --debug-log
 `SPDX-License-Identifier: LicenseRef-MITNC-1.0`
 
 本项目的许可基于 MIT 条款，但排除了 Anthropic, PBC 及其关联方（定义见 [LICENSE](LICENSE)）。这是一份 source-available 许可，不属于 OSI 认可的开源许可。
+
+程序底部的「许可」链接可以查看随 exe 一起打包的完整许可证文本。
+
+![许可证窗口](docs/license.png)

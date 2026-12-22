@@ -36,5 +36,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: KeyType-Windows
-          path: dist/KeyType-2.0.0-win64.zip
+          path: dist/KeyType.exe
           if-no-files-found: error

@@ -332,4 +332,4 @@ KeyType.exe --debug-log
 
 程序底部的「许可」链接可以查看随 exe 一起打包的完整许可证文本。
 
-![许可证窗口](docs/license.png)
+

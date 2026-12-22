@@ -69,7 +69,7 @@ $launcherText = @(
 
 $usage = Join-Path $PSScriptRoot "dist\KeyType\使用说明.txt"
 $usageText = @(
-    'KeyType 1.0.0',
+    'KeyType 2.0.0',
     '',
     '普通启动：双击 KeyType.exe',
     '管理员启动：双击 以管理员身份启动.cmd（目标浏览器/编辑器以管理员运行时必须用这个）',
@@ -79,6 +79,10 @@ $usageText = @(
     '2. 先用鼠标点进目标输入框',
     '3. 按 Ctrl+Alt+K，或点“开始键入”后在倒计时内切换到目标窗口',
     '4. 按 Esc 可随时中止',
+    '',
+    '文字暂存区：',
+    '把要稍后输入的文本粘贴到“文字暂存区”的输入框，点击“存入暂存区”；',
+    '需要时选中一条，点击“提取到键入区”，再去发送。',
     '',
     '完整说明见仓库 README.md。'
 ) -join "`r`n"
@@ -90,7 +94,7 @@ $usageText = @(
 
 $size = [math]::Round((Get-Item $exe).Length / 1MB, 1)
 $folderSize = [math]::Round(((Get-ChildItem (Split-Path $exe) -Recurse -File | Measure-Object Length -Sum).Sum) / 1MB, 1)
-$zip = Join-Path $PSScriptRoot "dist\KeyType-1.0.0-win64.zip"
+$zip = Join-Path $PSScriptRoot "dist\KeyType-2.0.0-win64.zip"
 if (Test-Path $zip) {
     Remove-Item $zip -Force
 }

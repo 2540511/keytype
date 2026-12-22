@@ -53,8 +53,18 @@ DEMO_TEXT = (
     "按 Esc 可以随时中止。"
 )
 
+DEMO_STASH = [
+    "【摘要】\n本文介绍了一种把文字准备和实际输入分开的工作方式：先把内容收集到暂存区，需要时再提取到键入区。",
+    "def solve_stack(s):\n    stack = []\n    for ch in s:\n        if ch == '#':\n            if stack:\n                stack.pop()\n        else:\n            stack.append(ch)\n    return ''.join(stack)",
+    "尊敬的老师：\n您好！附件是本学期的课程报告，请您查收。",
+    "Thank you for your time. I look forward to your reply.",
+]
+
+STASH_LIMIT = 100
+
 DEFAULT_SETTINGS = {
     "text": "",
+    "stash": [],
     "delay": 3,
     "speed": "normal",
     "newline": "enter",
@@ -115,6 +125,7 @@ def debug_log(message: str) -> None:
 
 def load_settings() -> dict:
     settings = dict(DEFAULT_SETTINGS)
+    settings["stash"] = []
     candidates = [config_path()]
     portable = portable_config_path()
     if portable is not None:
@@ -130,6 +141,13 @@ def load_settings() -> dict:
     if isinstance(stored, dict):
         if isinstance(stored.get("text"), str):
             settings["text"] = stored["text"]
+        if isinstance(stored.get("stash"), list):
+            clean_stash = [
+                item
+                for item in stored["stash"]
+                if isinstance(item, str) and item.strip()
+            ]
+            settings["stash"] = clean_stash[:STASH_LIMIT]
         if stored.get("delay") in DELAYS:
             settings["delay"] = stored["delay"]
         if stored.get("speed") in SPEEDS:
@@ -313,12 +331,24 @@ class PrimaryButton(tk.Canvas):
 
 
 class LinkButton(tk.Label):
-    def __init__(self, master, text, command, bg=CARD):
+    def __init__(
+        self,
+        master,
+        text,
+        command,
+        bg=CARD,
+        fg=MUTED,
+        hover=ACCENT,
+        size=8,
+        bold=False,
+    ):
+        self._normal_fg = fg
+        self._hover_fg = hover
         super().__init__(
             master,
             text=text,
-            font=(FAMILY, 8),
-            fg=MUTED,
+            font=(FAMILY, size, "bold" if bold else "normal"),
+            fg=fg,
             bg=bg,
             cursor="hand2",
             bd=0,
@@ -326,8 +356,8 @@ class LinkButton(tk.Label):
             pady=0,
         )
         self.command = command
-        self.bind("<Enter>", lambda _e: self.configure(fg=ACCENT))
-        self.bind("<Leave>", lambda _e: self.configure(fg=MUTED))
+        self.bind("<Enter>", lambda _e: self.configure(fg=self._hover_fg))
+        self.bind("<Leave>", lambda _e: self.configure(fg=self._normal_fg))
         self.bind("<Button-1>", lambda _e: self.command())
 
 
@@ -401,6 +431,11 @@ class Segmented(tk.Canvas):
             self._draw()
             if emit and self.command:
                 self.command(value)
+
+    def set_labels(self, labels):
+        if len(labels) == len(self.values):
+            self.labels = labels
+            self._draw()
 
     def _draw(self):
         width = max(self.winfo_width(), s(80))
@@ -690,14 +725,20 @@ class KeyTypeApp:
             if "Microsoft YaHei UI" in families
             else ("Microsoft YaHei" if "Microsoft YaHei" in families else "Segoe UI")
         )
-        MONO_FAMILY = "Cascadia Mono" if "Cascadia Mono" in families else "Consolas"
 
         self.settings = load_settings()
         if demo:
             self.settings["text"] = DEMO_TEXT
+            self.settings["stash"] = list(DEMO_STASH)
+            self.settings["delay"] = 3
+            self.settings["speed"] = "normal"
+            self.settings["newline"] = "enter"
             self.settings["topmost"] = True
             self.settings["minimize"] = True
             self.settings["restore"] = True
+        self.stash = list(self.settings.get("stash", []))
+        self.settings["stash"] = self.stash
+        self.current_view = "typing"
         self.state = "idle"
         self.events: queue.Queue = queue.Queue()
         self._run_token = 0
@@ -733,7 +774,7 @@ class KeyTypeApp:
         self.root.configure(bg=BG)
         self.root.resizable(False, False)
         self.root.option_add("*tearOff", False)
-        width, height = s(480), s(600)
+        width, height = s(480), s(650)
         screen_w = self.root.winfo_screenwidth()
         screen_h = self.root.winfo_screenheight()
         x = max(s(10), (screen_w - width) // 2)
@@ -769,12 +810,34 @@ class KeyTypeApp:
         self.outer.pack(fill="both", expand=True, padx=s(20), pady=(s(13), s(11)))
 
         self._build_header()
-        self._section_title("要输入的内容", "Ctrl+V 粘贴")
+
+        self.view_seg = Segmented(
+            self.outer,
+            ["键入区", "文字暂存区"],
+            ["typing", "stash"],
+            "typing",
+            self._switch_view,
+            bg=BG,
+        )
+        self.view_seg.pack(fill="x", pady=(0, s(10)))
+
+        self.typing_page = tk.Frame(self.outer, bg=BG)
+        self.stash_page = tk.Frame(self.outer, bg=BG)
+        self._build_typing_page()
+        self._build_stash_page()
+        self._build_status()
+        self.typing_page.pack(fill="both", expand=True)
+
+    def _build_typing_page(self):
+        self._section_title(
+            "键入区（打印区）", "Ctrl+V 粘贴", parent=self.typing_page
+        )
         self._build_text_card()
-        self._section_title("发送设置", "不经过剪贴板")
+        self._section_title(
+            "发送设置", "不经过剪贴板", parent=self.typing_page
+        )
         self._build_options()
         self._build_start()
-        self._build_status()
 
     def _build_header(self):
         header = tk.Frame(self.outer, bg=BG)
@@ -864,8 +927,8 @@ class KeyTypeApp:
             anchor="w",
         )
 
-    def _section_title(self, text, hint=None):
-        row = tk.Frame(self.outer, bg=BG)
+    def _section_title(self, text, hint=None, parent=None):
+        row = tk.Frame(parent or self.typing_page, bg=BG)
         row.pack(fill="x", pady=(0, s(5)))
         tk.Label(
             row,
@@ -888,7 +951,7 @@ class KeyTypeApp:
 
     def _build_text_card(self):
         card = tk.Frame(
-            self.outer,
+            self.typing_page,
             bg=CARD,
             highlightbackground=BORDER,
             highlightthickness=1,
@@ -960,6 +1023,20 @@ class KeyTypeApp:
             bd=0,
         ).pack(side="left", padx=s(6))
         LinkButton(footer, "清空", self._clear_text).pack(side="left")
+        tk.Label(
+            footer,
+            text="·",
+            bg=CARD,
+            fg=BORDER,
+            font=(FAMILY, 8),
+            bd=0,
+        ).pack(side="left", padx=s(6))
+        self.stash_link = LinkButton(
+            footer,
+            f"暂存区 {len(self.stash)}",
+            self._open_stash_view,
+        )
+        self.stash_link.pack(side="left")
         self.count_label = tk.Label(
             footer,
             text="0 字",
@@ -1005,7 +1082,7 @@ class KeyTypeApp:
 
     def _build_options(self):
         card = tk.Frame(
-            self.outer,
+            self.typing_page,
             bg=CARD,
             highlightbackground=BORDER,
             highlightthickness=1,
@@ -1110,7 +1187,7 @@ class KeyTypeApp:
 
     def _build_start(self):
         self.start_button = PrimaryButton(
-            self.outer,
+            self.typing_page,
             "开始键入",
             self._on_start_clicked,
             height=51,
@@ -1118,7 +1195,7 @@ class KeyTypeApp:
         )
         self.start_button.pack(fill="x", pady=(s(3), 0))
         self.hint_label = tk.Label(
-            self.outer,
+            self.typing_page,
             text="点击后 3 秒内切到目标输入框 · Esc 中止",
             bg=BG,
             fg=DIM,
@@ -1175,8 +1252,212 @@ class KeyTypeApp:
         self.progress.bind("<Configure>", lambda _e: self._draw_progress())
         self._progress_ratio = 0.0
 
+    def _build_stash_page(self):
+        self._section_title(
+            "文字暂存区", "仅保存在本机", parent=self.stash_page
+        )
+
+        add_card = tk.Frame(
+            self.stash_page,
+            bg=CARD,
+            highlightbackground=BORDER,
+            highlightthickness=1,
+        )
+        add_card.pack(fill="x", pady=(0, s(10)))
+        add_inner = tk.Frame(add_card, bg=CARD)
+        add_inner.pack(fill="x", padx=s(12), pady=(s(8), s(6)))
+
+        input_wrap = tk.Frame(add_inner, bg=CARD)
+        input_wrap.pack(fill="x")
+        self.stash_text = tk.Text(
+            input_wrap,
+            height=3,
+            width=1,
+            bg=CARD,
+            fg=TEXT,
+            insertbackground=ACCENT,
+            insertwidth=s(2),
+            selectbackground="#3A455A",
+            selectforeground=TEXT,
+            font=(FAMILY, 9),
+            bd=0,
+            relief="flat",
+            highlightthickness=0,
+            padx=0,
+            pady=0,
+            wrap="word",
+            undo=True,
+            spacing1=s(1),
+            spacing3=s(1),
+        )
+        self.stash_text.pack(fill="x", expand=True)
+        self.stash_placeholder = tk.Label(
+            input_wrap,
+            text="把需要稍后输入的文本粘贴到这里…\n可保存多条，之后随时提取到键入区",
+            bg=CARD,
+            fg=DIM,
+            font=(FAMILY, 9),
+            justify="left",
+            anchor="nw",
+            cursor="xterm",
+        )
+        self.stash_placeholder.place(x=s(1), y=s(2))
+        self.stash_placeholder.bind(
+            "<Button-1>", lambda _e: self.stash_text.focus_set()
+        )
+
+        add_footer = tk.Frame(add_card, bg=CARD)
+        add_footer.pack(fill="x", padx=s(13), pady=(s(1), s(8)))
+        LinkButton(
+            add_footer, "从剪贴板存入", self._stash_from_clipboard
+        ).pack(side="left")
+        tk.Label(
+            add_footer,
+            text="·",
+            bg=CARD,
+            fg=BORDER,
+            font=(FAMILY, 8),
+            bd=0,
+        ).pack(side="left", padx=s(6))
+        LinkButton(add_footer, "清空输入", self._clear_stash_input).pack(
+            side="left"
+        )
+        LinkButton(
+            add_footer,
+            "存入暂存区 →",
+            self._stash_add_from_input,
+            fg=ACCENT,
+            hover=ACCENT_HOVER,
+            size=9,
+            bold=True,
+        ).pack(side="right")
+
+        header = tk.Frame(self.stash_page, bg=BG)
+        header.pack(fill="x", pady=(0, s(5)))
+        self.stash_count_label = tk.Label(
+            header,
+            text="已暂存 0 条",
+            bg=BG,
+            fg=TEXT,
+            font=(FAMILY, 9, "bold"),
+            bd=0,
+            anchor="w",
+        )
+        self.stash_count_label.pack(side="left")
+        tk.Label(
+            header,
+            text="双击提取到键入区",
+            bg=BG,
+            fg=DIM,
+            font=(FAMILY, 8),
+            bd=0,
+        ).pack(side="right")
+
+        list_card = tk.Frame(
+            self.stash_page,
+            bg=CARD,
+            highlightbackground=BORDER,
+            highlightthickness=1,
+        )
+        list_card.pack(fill="both", expand=True)
+        list_inner = tk.Frame(list_card, bg=CARD)
+        list_inner.pack(
+            fill="both", expand=True, padx=s(12), pady=(s(8), s(7))
+        )
+        list_wrap = tk.Frame(list_inner, bg=CARD)
+        list_wrap.pack(fill="both", expand=True)
+        self.stash_list = tk.Listbox(
+            list_wrap,
+            height=6,
+            width=1,
+            bg=CARD,
+            fg=TEXT,
+            selectbackground=ACCENT,
+            selectforeground=ACCENT_INK,
+            selectborderwidth=0,
+            activestyle="none",
+            exportselection=False,
+            selectmode="browse",
+            highlightthickness=0,
+            bd=0,
+            relief="flat",
+            font=(FAMILY, 9),
+        )
+        self.stash_scroll = ttk.Scrollbar(
+            list_wrap,
+            orient="vertical",
+            command=self.stash_list.yview,
+            style="KeyType.Vertical.TScrollbar",
+        )
+        self.stash_list.configure(yscrollcommand=self.stash_scroll.set)
+        self.stash_scroll.pack(side="right", fill="y", padx=(s(5), 0))
+        self.stash_list.pack(side="left", fill="both", expand=True)
+        self.stash_empty_label = tk.Label(
+            list_wrap,
+            text="暂存区还是空的\n在上方粘贴文字，点击「存入暂存区」",
+            bg=CARD,
+            fg=DIM,
+            font=(FAMILY, 9),
+            justify="left",
+            anchor="nw",
+            cursor="xterm",
+        )
+        self.stash_empty_label.place(x=s(2), y=s(2))
+        self.stash_empty_label.bind(
+            "<Button-1>", lambda _e: self.stash_text.focus_set()
+        )
+
+        actions = tk.Frame(list_inner, bg=CARD)
+        actions.pack(fill="x", pady=(s(7), 0))
+        self.stash_info_label = tk.Label(
+            actions,
+            text="选中一条后可提取、复制或删除",
+            bg=CARD,
+            fg=DIM,
+            font=(FAMILY, 7),
+            bd=0,
+            anchor="w",
+        )
+        self.stash_info_label.pack(side="left")
+        LinkButton(
+            actions,
+            "提取到键入区 →",
+            self._stash_extract,
+            bg=CARD,
+            fg=ACCENT,
+            hover=ACCENT_HOVER,
+            size=9,
+            bold=True,
+        ).pack(side="right")
+        LinkButton(actions, "删除", self._stash_delete, bg=CARD).pack(
+            side="right", padx=(0, s(9))
+        )
+        LinkButton(actions, "复制", self._stash_copy, bg=CARD).pack(
+            side="right", padx=(0, s(9))
+        )
+
+        self.stash_text.bind("<<Modified>>", self._on_stash_input_modified)
+        self.stash_text.bind(
+            "<Control-a>",
+            lambda _e: self._select_all_widget(self.stash_text),
+        )
+        self.stash_list.bind("<<ListboxSelect>>", self._on_stash_select)
+        self.stash_list.bind(
+            "<Double-Button-1>", lambda _e: self._stash_extract()
+        )
+        self.stash_list.bind(
+            "<Return>", lambda _e: (self._stash_extract(), "break")[1]
+        )
+        self.stash_list.bind(
+            "<Delete>", lambda _e: (self._stash_delete(), "break")[1]
+        )
+        self.stash_list.bind(
+            "<Control-c>", lambda _e: (self._stash_copy(), "break")[1]
+        )
+
     def _apply_initial_settings(self):
         self._set_text(self.settings.get("text", ""))
+        self._refresh_stash_ui()
         self._update_delay_hint()
         self._update_text_meta()
         self.topmost_var.set(bool(self.settings["topmost"]))
@@ -1234,8 +1515,12 @@ class KeyTypeApp:
         self.text_card.configure(highlightbackground=BORDER)
 
     def _select_all(self, _event=None):
-        self.text.tag_add("sel", "1.0", "end-1c")
-        self.text.mark_set("insert", "1.0")
+        return self._select_all_widget(self.text)
+
+    @staticmethod
+    def _select_all_widget(widget):
+        widget.tag_add("sel", "1.0", "end-1c")
+        widget.mark_set("insert", "1.0")
         return "break"
 
     def _show_context_menu(self, event):
@@ -1260,6 +1545,220 @@ class KeyTypeApp:
         self._set_status("已清空", "idle")
         self.text.focus_set()
         self._schedule_save()
+
+    # ------------------------------------------------------------------
+    # 文字暂存区
+    # ------------------------------------------------------------------
+    def _switch_view(self, view):
+        if view not in ("typing", "stash"):
+            return
+        if self.state != "idle" and view != self.current_view:
+            self.view_seg.set(self.current_view)
+            return
+        self.current_view = view
+        self.typing_page.pack_forget()
+        self.stash_page.pack_forget()
+        if view == "typing":
+            self.typing_page.pack(fill="both", expand=True)
+        else:
+            self.stash_page.pack(fill="both", expand=True)
+            self._refresh_stash_ui()
+            self.root.after_idle(self.stash_text.focus_set)
+        if self.view_seg.value != view:
+            self.view_seg.set(view)
+        if self.state == "idle":
+            if view == "stash":
+                self._set_status("文字暂存区 · 内容只保存在本机", "idle")
+            else:
+                self._set_status(
+                    "就绪 · 把文字放进来，切到目标窗口即可", "idle"
+                )
+
+    def _open_stash_view(self):
+        self.view_seg.set("stash")
+        self._switch_view("stash")
+
+    @staticmethod
+    def _normalize_stash_text(text):
+        return (
+            text.replace("\r\n", "\n")
+            .replace("\r", "\n")
+            .replace("\x00", "")
+        )
+
+    @staticmethod
+    def _preview_stash_text(text):
+        flat = " ".join(text.split())
+        if not flat:
+            return "（空白）"
+        units = 0
+        out = []
+        for ch in flat:
+            width = 2 if ord(ch) > 127 else 1
+            if units + width > 50:
+                return "".join(out) + "…"
+            out.append(ch)
+            units += width
+        return "".join(out)
+
+    def _stash_selected_index(self):
+        selection = self.stash_list.curselection()
+        if not selection:
+            return None
+        return int(selection[0])
+
+    def _refresh_stash_ui(self, select=None):
+        if not hasattr(self, "stash_list"):
+            return
+        previous = self._stash_selected_index() if select is None else select
+        self.stash_list.delete(0, "end")
+        for index, text in enumerate(self.stash):
+            preview = self._preview_stash_text(text)
+            self.stash_list.insert("end", f"{index + 1:02d}  {preview}")
+
+        count = len(self.stash)
+        self.stash_count_label.configure(text=f"已暂存 {count} 条")
+        self.view_seg.set_labels(
+            ["键入区", f"文字暂存区 · {count}"]
+        )
+        self.stash_link.configure(text=f"暂存区 {count}")
+
+        if count:
+            self.stash_empty_label.place_forget()
+            if previous is None:
+                previous = 0
+            previous = max(0, min(previous, count - 1))
+            self.stash_list.selection_set(previous)
+            self.stash_list.activate(previous)
+            self.stash_list.see(previous)
+        else:
+            self.stash_empty_label.place(x=s(2), y=s(2))
+            self.stash_list.selection_clear(0, "end")
+        self._on_stash_select()
+
+    def _on_stash_select(self, _event=None):
+        index = self._stash_selected_index()
+        if index is None:
+            text = (
+                "选中一条后可提取、复制或删除"
+                if self.stash
+                else "暂存区为空，先在上方存入内容"
+            )
+        else:
+            content = self.stash[index]
+            line_count = content.count("\n") + 1
+            text = f"已选 #{index + 1} · {len(content)} 字 · {line_count} 行"
+        self.stash_info_label.configure(text=text)
+
+    def _update_stash_input_meta(self):
+        content = self.stash_text.get("1.0", "end-1c")
+        if content.strip():
+            self.stash_placeholder.place_forget()
+        else:
+            self.stash_placeholder.place(x=s(1), y=s(2))
+
+    def _on_stash_input_modified(self, _event=None):
+        if not self.stash_text.edit_modified():
+            return
+        self.stash_text.edit_modified(False)
+        self._update_stash_input_meta()
+
+    def _clear_stash_input(self):
+        self.stash_text.delete("1.0", "end")
+        self.stash_text.edit_reset()
+        self.stash_text.edit_modified(False)
+        self._update_stash_input_meta()
+        self.stash_text.focus_set()
+
+    def _stash_add_from_input(self):
+        raw = self.stash_text.get("1.0", "end-1c")
+        if self._stash_add(raw):
+            self._clear_stash_input()
+
+    def _stash_from_clipboard(self):
+        try:
+            data = self.root.clipboard_get()
+        except tk.TclError:
+            self._set_status("剪贴板里没有文字", "error")
+            return
+        self._stash_add(data)
+
+    def _stash_add(self, text):
+        normalized = self._normalize_stash_text(text)
+        if not normalized.strip():
+            self._set_status("暂存内容不能为空", "error")
+            return False
+
+        existing = next(
+            (i for i, item in enumerate(self.stash) if item == normalized),
+            None,
+        )
+        if existing is not None:
+            self._refresh_stash_ui(select=existing)
+            self._set_status(
+                f"这条已经在暂存区（#{existing + 1}）", "idle"
+            )
+            return False
+
+        if len(self.stash) >= STASH_LIMIT:
+            self._set_status(
+                f"暂存区最多保存 {STASH_LIMIT} 条", "error"
+            )
+            return False
+
+        self.stash.insert(0, normalized)
+        self._refresh_stash_ui(select=0)
+        self._save_now()
+        self._set_status(
+            f"已存入暂存区 · 共 {len(self.stash)} 条", "done"
+        )
+        return True
+
+    def _stash_extract(self):
+        index = self._stash_selected_index()
+        if index is None:
+            self._set_status("先在暂存区选中一条内容", "error")
+            return
+        text = self.stash[index]
+        self._set_text(text)
+        self._set_progress(0.0, "")
+        self._switch_view("typing")
+        self._set_status(
+            f"已从暂存区填入键入区 · {len(text)} 字", "idle"
+        )
+        self.text.focus_set()
+        self._schedule_save()
+
+    def _stash_copy(self):
+        index = self._stash_selected_index()
+        if index is None:
+            self._set_status("先在暂存区选中一条内容", "error")
+            return
+        text = self.stash[index]
+        self.root.clipboard_clear()
+        self.root.clipboard_append(text)
+        self._set_status(f"已复制暂存内容 · {len(text)} 字", "done")
+
+    def _stash_delete(self):
+        index = self._stash_selected_index()
+        if index is None:
+            self._set_status("先在暂存区选中一条内容", "error")
+            return
+        content = self.stash[index]
+        preview = self._preview_stash_text(content)
+        if not messagebox.askyesno(
+            "删除暂存内容",
+            f"确定删除第 {index + 1} 条暂存内容？\n\n{preview}\n\n此操作无法撤销。",
+            parent=self.root,
+        ):
+            return
+        self.stash.pop(index)
+        next_index = min(index, len(self.stash) - 1) if self.stash else None
+        self._refresh_stash_ui(select=next_index)
+        self._save_now()
+        self._set_status(
+            f"已删除 · 暂存区还有 {len(self.stash)} 条", "idle"
+        )
 
     def _on_delay_change(self, value):
         self.settings["delay"] = int(value)
@@ -1417,7 +1916,10 @@ class KeyTypeApp:
         self._begin("button")
 
     def _on_ctrl_enter(self, _event=None):
-        self._begin("button")
+        if self.current_view == "stash":
+            self._stash_add_from_input()
+        else:
+            self._begin("button")
         return "break"
 
     def _on_escape_key(self, _event=None):
@@ -1622,7 +2124,7 @@ class KeyTypeApp:
         kind = event[0]
         if kind == "hotkey":
             debug_log(f"hotkey.event state={self.state} fg={winapi.foreground_pid()}")
-            if self.state == "idle":
+            if self.state == "idle" and self.current_view == "typing":
                 self._begin("hotkey")
         elif kind == "hotkey_error":
             self._on_hotkey_error(event[1])

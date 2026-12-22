@@ -9,17 +9,17 @@
 ```powershell
 git remote add origin https://github.com/USERNAME/keytype.git
 git push -u origin main
-git push origin v1.0.0
+git push origin v2.0.0
 ```
 
-本地已经创建了 `v1.0.0` tag；如果暂时不发布 Release，也可以先只推送 `main`。
+本地已经创建了 `v2.0.0` tag；如果暂时不发布 Release，也可以先只推送 `main`。
 
 如果以后在一个还没有 git 历史的目录中重新开始，再使用：
 
 ```powershell
 git init -b main
 git add .
-git commit -m "feat: KeyType 1.0.0"
+git commit -m "feat: KeyType 2.0.0"
 ```
 
 仓库只需要提交源码、测试页、文档和构建脚本。`dist/` 与 `build/` 已在 `.gitignore` 中忽略，不要提交 exe 和 zip。
@@ -28,18 +28,18 @@ git commit -m "feat: KeyType 1.0.0"
 
 ### 方式 A：网页上传
 
-1. 在本地执行 `.\build.cmd`，生成 `dist\KeyType-1.0.0-win64.zip`
+1. 在本地执行 `.\build.cmd`，生成 `dist\KeyType-2.0.0-win64.zip`
 2. 打开 GitHub 仓库 → **Releases** → **Draft a new release**
-3. Tag 填 `v1.0.0`，标题填 `KeyType 1.0.0`
-4. 把 `dist\KeyType-1.0.0-win64.zip` 拖入附件区域
+3. Tag 填 `v2.0.0`，标题填 `KeyType 2.0.0`
+4. 把 `dist\KeyType-2.0.0-win64.zip` 拖入附件区域
 5. 发布
 
 ### 方式 B：GitHub CLI
 
 ```powershell
-gh release create v1.0.0 `
-  "dist\KeyType-1.0.0-win64.zip" `
-  --title "KeyType 1.0.0" `
+gh release create v2.0.0 `
+  "dist\KeyType-2.0.0-win64.zip" `
+  --title "KeyType 2.0.0" `
   --notes "First release. See CHANGELOG.md."
 ```
 
@@ -69,10 +69,10 @@ gh release create v1.0.0 `
 
 ## 5. 版本号
 
-当前版本为 `1.0.0`，散落在：
+当前版本为 `2.0.0`，散落在：
 
 - `version_info.txt`
-- `build.ps1` 中的 zip 文件名 `KeyType-1.0.0-win64.zip`
+- `build.ps1` 中的 zip 文件名 `KeyType-2.0.0-win64.zip`
 - `README.md`
 - `CHANGELOG.md`
 

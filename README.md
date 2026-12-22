@@ -5,12 +5,14 @@
 
 ![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-0078D6?logo=windows&logoColor=white)
 ![Python](https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white)
-![Version](https://img.shields.io/badge/version-1.0.0-orange)
+![Version](https://img.shields.io/badge/version-2.0.0-orange)
 ![License](https://img.shields.io/badge/license-MIT-2ea44f)
 
 KeyType 是一个 Windows 小工具：把文字放进窗口，点击「开始键入」，切到目标页面，它就会调用 Windows 的 `SendInput`，把内容以**真实键盘输入**逐字发送给当前获得焦点的输入框。
 
 网页收到的会是一连串正常的键盘/文本输入事件，而不是 `paste`、`insertFromPaste` 或 `insertFromDrop`，所以不会触发常见的“禁止粘贴”逻辑。
+
+2.0 新增「文字暂存区」：可以先把多条文字存起来，需要时再提取到键入区，不用为了复制几段文字在多个页面之间来回切换。
 
 > A tiny Windows utility that types text into the focused input as real keyboard input. Useful for forms and web editors that block paste.
 
@@ -21,6 +23,7 @@ KeyType 是一个 Windows 小工具：把文字放进窗口，点击「开始键
 - [特点](#特点)
 - [下载与运行](#下载与运行)
 - [使用步骤](#使用步骤)
+- [文字暂存区（2.0 新增）](#文字暂存区20-新增)
 - [权限说明（重点）](#权限说明重点)
 - [设置说明](#设置说明)
 - [演示页](#演示页)
@@ -33,6 +36,7 @@ KeyType 是一个 Windows 小工具：把文字放进窗口，点击「开始键
 
 ## 特点
 
+- **文字暂存区（2.0 新增）**：先把多条文本存起来，需要时一键提取到键入区再发送
 - 不修改剪贴板，不注入页面脚本，不依赖浏览器插件
 - 支持中文、English、数字、Emoji 和多行文本
 - 2 / 3 / 5 / 8 秒切换等待，慢 / 标准 / 快三档输入速度
@@ -47,7 +51,7 @@ KeyType 是一个 Windows 小工具：把文字放进窗口，点击「开始键
 
 ### 方式一：使用发布包
 
-在仓库的 **Releases** 中下载 `KeyType-1.0.0-win64.zip`，解压后运行：
+在仓库的 **Releases** 中下载 `KeyType-2.0.0-win64.zip`，解压后运行：
 
 ```text
 KeyType.exe
@@ -91,6 +95,24 @@ Ctrl+Alt+K
 
 即可开始，不需要切换回 KeyType。代码编辑器、富文本框这类“输入焦点比较挑”的页面，优先推荐这种方式。
 
+## 文字暂存区（2.0 新增）
+
+如果文字分散在多个页面，不想为了复制一段就来回切换，可以先把它们放进 KeyType 的「文字暂存区」：
+
+1. 在 KeyType 顶部切换到「文字暂存区」。
+2. 把文本粘贴到上方输入框，点击「存入暂存区」；也可以直接点「从剪贴板存入」。
+3. 需要输入时，在列表里选中一条，点击「提取到键入区」（或双击这一条）。
+4. 回到键入区后，点击「开始键入」，或按 `Ctrl+Alt+K` 发送。
+
+![文字暂存区](docs/stash.png)
+
+- 存进暂存区的内容**不会自动发送**，只有「提取到键入区」后才会替换键入区
+- 暂存区可以保存多条内容，最多 100 条；重复内容只保留一份
+- 可以查看每条的字数和行数，也可以复制、删除暂存内容
+- 暂存内容会随设置保存在本机，重新打开 KeyType 后仍在
+- 在暂存区视图下，全局热键 `Ctrl+Alt+K` 不会触发发送，避免误发旧的键入内容
+- 在暂存区输入框里按 `Ctrl+Enter` 是「存入暂存区」；在键入区里按 `Ctrl+Enter` 是开始键入
+
 ## 权限说明（重点）
 
 Windows 有 UIPI（用户界面特权隔离）机制：低权限程序不能向高权限窗口发送键盘事件。表现就是：
@@ -113,7 +135,7 @@ Windows 有 UIPI（用户界面特权隔离）机制：低权限程序不能向�
 
 或右键 `KeyType.exe` →「以管理员身份运行」。
 
-1.0.0 版本会读取目标窗口的完整性级别；当目标权限更高或无法读取时，会提示：
+程序会读取目标窗口的完整性级别；当目标权限更高或无法读取时，会提示：
 
 ```text
 目标窗口权限更高，请以管理员身份运行 KeyType
@@ -196,7 +218,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
 
 ```text
 dist\KeyType\KeyType.exe
-dist\KeyType-1.0.0-win64.zip
+dist\KeyType-2.0.0-win64.zip
 ```
 
 `build.ps1` 会：
@@ -226,6 +248,7 @@ keytype/
 │  └─ paste-guard-demo.html       # 禁用粘贴测试页
 ├─ docs/
 │  ├─ screenshot.png
+│  ├─ stash.png
 │  ├─ demo.png
 │  └─ PUBLISHING.md
 ├─ tools/
@@ -256,6 +279,10 @@ keytype/
 
 不需要。KeyType 直接发送 Unicode，中英文和 Emoji 都不经过输入法候选框。个别很老的控件可能不支持 Emoji。
 
+**文字暂存区的内容会丢吗？**
+
+不会自动丢。暂存区和设置一起保存在本机，最多 100 条；只有点击「删除」或清空配置才会消失。暂存内容不会上传到网络。
+
 **回车把消息发出去了？**
 
 把「换行按键」改为 `Shift+回车`。不同网站的行为可能不同，输入前先在一个空输入框里测试。
@@ -283,7 +310,7 @@ KeyType.exe --debug-log
 ## 数据与隐私
 
 - 不访问网络，没有遥测，也没有自动更新
-- 输入的文本和设置默认保存在 `%APPDATA%\KeyType\settings.json`
+- 输入的文本、文字暂存区和设置默认保存在 `%APPDATA%\KeyType\settings.json`
 - 如果这个目录不可写，打包版会回退到程序目录下的 `keytype-settings.json`
 - 测试页是本地 HTML 文件，不会上传任何内容
 - 如果不想留下草稿，可以在关闭程序前清空文本框

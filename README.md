@@ -5,7 +5,7 @@
 
 ![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-0078D6?logo=windows&logoColor=white)
 ![Python](https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white)
-![Version](https://img.shields.io/badge/version-2.1.0-orange)
+![Version](https://img.shields.io/badge/version-2.1.1-orange)
 [![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](https://github.com/the-shop/mitnc/blob/main/LICENSE)
 
 KeyType 是一个 Windows 小工具：把文字放进窗口，点击「开始键入」，切到目标页面，它就会调用 Windows 的 `SendInput`，把内容以**真实键盘输入**逐字发送给当前获得焦点的输入框。
@@ -60,7 +60,9 @@ KeyType.exe
 
 如果目标浏览器/编辑器以管理员权限运行，请右键 `KeyType.exe` →「以管理员身份运行」。
 
-> 单文件版本首次启动会把运行库释放到系统临时目录，这是 PyInstaller 的正常行为，运行库会在退出后自动清理。
+> 单文件版本内置了一个启动器：首次启动会把运行组件释放到 `%LOCALAPPDATA%\KeyType\runtime-…`，如果该目录不可写，会回退到 exe 同目录的 `KeyType-runtime`。之后直接复用，不再重复解压，也不再依赖系统临时目录。
+
+> 启动器使用 Windows 10/11 自带的 .NET Framework 4.x，不需要另外安装 .NET。
 
 ### 方式二：源码运行
 
@@ -198,7 +200,7 @@ KeyType 不碰剪贴板，也不调用页面的 JavaScript API。它通过 Windo
 
 ## 构建
 
-需要 Python 3.10+、tkinter、PyInstaller 和 Pillow（Pillow 用于重新生成图标）：
+需要 Python 3.10+、tkinter、PyInstaller 和 Pillow（Pillow 用于重新生成图标）；另外需要 .NET Framework 4 的 `csc.exe`（Windows 10/11 自带）来编译单文件启动器：
 
 ```powershell
 python -m pip install -r requirements-dev.txt
@@ -220,7 +222,8 @@ dist\KeyType.exe
 `build.ps1` 会：
 
 - 生成图标（如果 `assets/keytype.ico` 不存在）
-- 使用 onefile + windowed 模式打包，不弹控制台
+- 先用 onedir + windowed 模式生成运行组件，不弹控制台
+- 压缩运行组件，再编译成带内置启动器的单个 `KeyType.exe`
 - 把许可证一并打进 exe，程序底部「许可」可查看全文
 
 `dist/KeyType.exe` 就是最终的唯一文件。`dist/` 默认被 `.gitignore` 忽略，不要把二进制提交进仓库；请作为 GitHub Release 附件上传。维护者发布流程见 [docs/PUBLISHING.md](docs/PUBLISHING.md)。
@@ -249,6 +252,8 @@ keytype/
 │  └─ PUBLISHING.md
 ├─ tools/
 │  └─ make_icon.py                # 图标生成脚本
+├─ launcher/
+│  └─ KeyTypeLauncher.cs          # 单文件启动器（解包、缓存、启动主程序）
 ├─ .github/
 │  ├─ workflows/windows-build.yml
 │  └─ ISSUE_TEMPLATE/

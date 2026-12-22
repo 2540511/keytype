@@ -2,6 +2,13 @@
 
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 的记录方式。
 
+## [2.1.1] - 2026-12-22
+
+### Fixed
+
+- 修复单文件版在部分环境下启动时提示 `Could not create temporary directory!` 的问题
+- 单文件外层改为内置启动器：首次运行时把运行组件释放到本机应用数据目录（不可写时回退到 exe 同目录的 `KeyType-runtime`），之后直接复用，不再依赖系统临时目录
+
 ## [2.1.0] - 2026-12-22
 
 ### Added

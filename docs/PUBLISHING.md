@@ -8,7 +8,7 @@
 
 ```powershell
 git push origin main
-git push origin v2.1.0
+git push origin v2.1.1
 ```
 
 如果是在新目录重新开始：
@@ -16,7 +16,7 @@ git push origin v2.1.0
 ```powershell
 git init -b main
 git add .
-git commit -m "feat: KeyType 2.1.0"
+git commit -m "feat: KeyType 2.1.1"
 git remote add origin https://github.com/USERNAME/keytype.git
 git push -u origin main
 ```
@@ -29,16 +29,16 @@ git push -u origin main
 
 1. 在本地执行 `.\build.cmd`，生成单个文件 `dist\KeyType.exe`
 2. 打开 GitHub 仓库 → **Releases** → **Draft a new release**
-3. Tag 填 `v2.1.0`，标题填 `KeyType 2.1.0`
+3. Tag 填 `v2.1.1`，标题填 `KeyType 2.1.1`
 4. 把 `dist\KeyType.exe` 拖入附件区域
 5. 发布
 
 ### 方式 B：GitHub CLI
 
 ```powershell
-gh release create v2.1.0 `
+gh release create v2.1.1 `
   "dist\KeyType.exe" `
-  --title "KeyType 2.1.0" `
+  --title "KeyType 2.1.1" `
   --notes "Single-file portable exe. See CHANGELOG.md."
 ```
 
@@ -61,7 +61,8 @@ gh release create v2.1.0 `
 
 - [ ] `python -m py_compile app.py winapi.py` 通过
 - [ ] `.\build.cmd` 成功，`dist` 中只有单个 `KeyType.exe`
-- [ ] exe 体积约 13 MB，运行后窗口正常打开；exe 文件属性中的文件版本为 2.1.0
+- [ ] exe 体积约 13 MB，运行后窗口正常打开；exe 文件属性中的文件版本为 2.1.1
+- [ ] 首次启动能在应用数据目录或 exe 同目录正确释放运行组件，第二次启动更快
 - [ ] 点击程序底部「许可」能看到完整的 MITNC-1.0 文本
 - [ ] `git status` 没有 `dist/`、`build/`、日志或本地设置文件
 - [ ] README 截图、下载文件名与实际 Release 一致
@@ -70,7 +71,7 @@ gh release create v2.1.0 `
 
 ## 5. 版本号
 
-当前版本为 `2.1.0`，散落在：
+当前版本为 `2.1.1`，散落在：
 
 - `version_info.txt`
 - `README.md`
